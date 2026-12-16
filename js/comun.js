@@ -122,7 +122,7 @@ const cursor = $(".cursor");
 let curX = -100, curY = -100, curAnt = -100, curAng = 0;
 if (FINO && !QUIETO) {
   addEventListener("pointermove", e => { curX = e.clientX; curY = e.clientY; cursor.classList.add("on");
-    const t = e.target, texto = t.closest("input, textarea"), ver = t.closest(".hito a, .galeria button"), mano = t.closest("a, button, summary, label, select");
+    const t = e.target, texto = t.closest("input, textarea"), ver = t.closest(".hito a, .pant a, .galeria button"), mano = t.closest("a, button, summary, label, select");
     cursor.classList.toggle("oculto", !!texto); cursor.classList.toggle("ver", !!ver); cursor.classList.toggle("mano", !!mano && !texto); }, { passive: true });
   document.addEventListener("pointerleave", () => cursor.classList.remove("on"));
   addEventListener("pointerdown", () => cursor.classList.add("click")); addEventListener("pointerup", () => cursor.classList.remove("click"));

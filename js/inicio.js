@@ -64,30 +64,79 @@
     heroLogo.addEventListener("pointerleave", () => { [heroLogo, hb, hn].forEach(el => { el.style.transition = "transform .6s cubic-bezier(.2,1.6,.4,1)"; el.style.transform = ""; }); setTimeout(() => [heroLogo, hb, hn].forEach(el => el.style.transition = ""), 600); });
   }
 
-  /* ---- trabajos: la línea avanza con el scroll y van apareciendo los proyectos ---- */
-  const ruta = $(".ruta"), trazo = $(".ruta .trazo"), guia = $(".ruta .guia"), halos = $$(".ruta .halo1, .ruta .halo2"), punta = $(".ruta .punta"), hitos = $$(".hito");
-  const CAMINOS = { pc: "M 0 235 C 200 235 330 230 355 330 S 410 525 520 505 S 665 390 685 270 S 800 120 1000 150", cel: "M 400 235 C 160 235 60 270 150 310 S 380 430 280 500 S 20 620 120 760 S 380 900 400 960" };
-  const MARCAS = { pc: [.16, .48, .8], cel: [.2, .5, .8] };
-  let largo = 0, marcas = [], rUlt = -1, rTop = 0, rAlto = 1, ancho = 0;
-  function armarRuta() {
-    const cel = innerWidth < 760, d = cel ? CAMINOS.cel : CAMINOS.pc, svg = $("svg", ruta);
-    svg.setAttribute("viewBox", cel ? "0 0 400 1000" : "0 0 1000 600"); svg.setAttribute("preserveAspectRatio", "none");
-    trazo.setAttribute("d", d); guia.setAttribute("d", d); halos.forEach(h => h.setAttribute("d", d)); largo = trazo.getTotalLength();
-    [trazo, ...halos].forEach(t => { t.style.strokeDasharray = largo; t.style.strokeDashoffset = largo; });
-    marcas = MARCAS[cel ? "cel" : "pc"]; rUlt = -1;
-    let y = $("main").getBoundingClientRect().top + scrollY; for (const s of $("main").children) { if (s === ruta) break; y += s.offsetHeight; }
-    rTop = y; rAlto = Math.max(1, ruta.offsetHeight - innerHeight); ancho = ruta.clientWidth;
+  /* ---- trabajos: pantallas curvas en WebGL que pasan con el scroll ---- */
+  const sec = $(".pantallas"), fijo = $(".fijo", sec), cv = $(".pant-gl", sec), pants = $$(".pant", sec), num = $(".pant-num b", sec);
+  const N = pants.length; sec.style.setProperty("--n", N);
+  let gl = null;
+  try { if (!QUIETO) gl = cv.getContext("webgl", { antialias: true, alpha: false, premultipliedAlpha: false }); } catch (e) { gl = null; }
+  if (!gl) { sec.classList.add("plano"); }
+  else {
+    const VS = `attribute vec2 a;uniform vec4 r;uniform vec2 res;uniform float k;varying vec2 uv;varying float bord;
+      void main(){uv=a;vec2 p=r.xy+a*r.zw;vec2 n=vec2(p.x/res.x*2.-1.,1.-p.y/res.y*2.);
+      float ax=min(1.,res.x/res.y)*.62;float r2=n.x*n.x*ax+n.y*n.y;float f=(1.+k*r2)/(1.+k*.55);
+      bord=r2;gl_Position=vec4(n*f,0.,1.);}`;
+    const FS = `precision mediump float;uniform sampler2D t;uniform vec2 ta;uniform vec2 pa;uniform float vel;uniform float listo;uniform float rad;varying vec2 uv;varying float bord;
+      vec2 cubre(vec2 q){float ia=ta.x/ta.y,pr=pa.x/pa.y;if(ia>pr){q.x=.5+(q.x-.5)*pr/ia;}else{q.y=q.y*ia/pr;}return q;}
+      void main(){vec2 q=cubre(uv);float o=vel*.012;
+      vec3 c=vec3(texture2D(t,cubre(uv+vec2(o,0.))).r,texture2D(t,q).g,texture2D(t,cubre(uv-vec2(o,0.))).b);
+      c=mix(vec3(.08),c,listo);float lum=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(.03,.03,.04),.35+lum*.22);c*=1.-smoothstep(.6,1.9,bord)*.55;
+      vec2 px=uv*pa;vec2 d=min(px,pa-px);float esq=1.;if(d.x<rad&&d.y<rad){esq=1.-smoothstep(rad-1.5,rad+.5,length(vec2(rad)-d));}
+      gl_FragColor=vec4(c*esq+vec3(.043,.043,.047)*(1.-esq),1.);}`;
+    const sh = (tipo, src) => { const o = gl.createShader(tipo); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { sec.classList.add("plano"); gl = null; }
+    else {
+      gl.useProgram(pr);
+      /* malla de 32×32 para que la curva se vea suave */
+      const M = 32, vtx = []; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const u0 = i / M, u1 = (i + 1) / M, v0 = j / M, v1 = (j + 1) / M; vtx.push(u0, v0, u1, v0, u0, v1, u1, v0, u1, v1, u0, v1); }
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vtx), gl.STATIC_DRAW);
+      const la = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
+      const U = {}; ["r", "res", "k", "t", "ta", "pa", "vel", "listo", "rad"].forEach(n => U[n] = gl.getUniformLocation(pr, n));
+      const texs = pants.map(() => ({ tx: gl.createTexture(), w: 16, h: 10, ok: 0, src: "" }));
+      let cel = null;
+      function cargar() {
+        const c = innerWidth < 760; if (c === cel) return; cel = c;
+        pants.forEach((p, i) => { const a = $("a", p), src = c ? a.dataset.cel : a.dataset.pc, T = texs[i]; if (T.src === src) return; T.src = src; T.ok = 0;
+          const im = new Image(); im.onload = () => { if (T.src !== src) return; gl.bindTexture(gl.TEXTURE_2D, T.tx); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            T.w = im.naturalWidth; T.h = im.naturalHeight; T.ok = performance.now(); pUlt = -1; }; im.src = src; });
+      }
+      let W = 1, H = 1, dpr = 1, PH = 1, PW = 1, PX = 0, PASO = 1, K = .22, sTop = 0, sAlto = 1, pUlt = -1, sAnt = 0, vel = 0, visto = false;
+      function medirP() {
+        cargar(); const r = fijo.getBoundingClientRect(); W = r.width; H = innerHeight; dpr = Math.min(LIGERO ? 1.25 : 2, devicePixelRatio || 1);
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); gl.viewport(0, 0, cv.width, cv.height);
+        const c = W < 760; PH = H * (c ? .7 : .74); PW = W * (c ? .9 : .92); PX = (W - PW) / 2; PASO = PH * 1.07; K = c ? .16 : .22;
+        sec.style.setProperty("--ph", PH + "px");
+        let y = $("main").getBoundingClientRect().top + scrollY; for (const s of $("main").children) { if (s === sec) break; y += s.offsetHeight; }
+        sTop = y; sAlto = Math.max(1, sec.offsetHeight - H); pUlt = -1;
+      }
+      /* misma curva que el shader, para que los títulos queden sobre su pantalla */
+      const curvaY = yc => { const n = 1 - yc / H * 2, f = (1 + K * n * n) / (1 + K * .55); return [(1 - n * f) / 2 * H, f]; };
+      function dibujar(y, now) {
+        const p = cl((y - sTop) / sAlto * 1.18), s = p * (N - 1) * PASO;
+        vel += ((s - sAnt) / PASO * 6 - vel) * .2; sAnt = s;
+        const quieto = Math.abs(vel) < .002 && p === pUlt && !texs.some(T => T.ok && now - T.ok < 700); if (quieto) return; pUlt = p;
+        gl.clearColor(.043, .043, .047, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(U.res, W, H); gl.uniform1f(U.k, K); gl.uniform1f(U.vel, cl(vel, -1, 1)); gl.uniform2f(U.pa, PW, PH); gl.uniform1f(U.rad, W < 760 ? 18 : 26);
+        let cerca = 0, dmin = 1e9;
+        pants.forEach((el, i) => {
+          const yc = H / 2 + i * PASO - s, top = yc - PH / 2, T = texs[i];
+          if (top < H * 1.2 && top + PH > -H * .2) {
+            gl.bindTexture(gl.TEXTURE_2D, T.tx); gl.uniform1i(U.t, 0); gl.uniform2f(U.ta, T.w, T.h);
+            gl.uniform1f(U.listo, T.ok ? cl((now - T.ok) / 600) : 0); gl.uniform4f(U.r, PX, top, PW, PH);
+            gl.drawArrays(gl.TRIANGLES, 0, M * M * 6);
+          }
+          const [yy, f] = curvaY(yc); el.style.transform = `translateY(${(yy - PH / 2).toFixed(1)}px)`;
+          el.style.setProperty("--ts", f.toFixed(3)); el.style.setProperty("--rgb", cl(Math.abs(vel) * 1.6, 0, .85).toFixed(2));
+          const d = Math.abs(yc - H / 2); if (d < dmin) { dmin = d; cerca = i; }
+        });
+        if (num) num.textContent = String(cerca + 1).padStart(2, "0");
+      }
+      medirP(); LOSEEL.medir.push(medirP);
+      LOSEEL.cuadro.push((y, vh, now) => { const dentro = y > sTop - vh * 1.2 && y < sTop + sAlto + vh; if (dentro || !visto) { visto = true; dibujar(y, now); } });
+      cv.addEventListener("webglcontextlost", e => { e.preventDefault(); sec.classList.add("plano"); });
+    }
   }
-  function moverRuta(y, vh) {
-    if (!largo) return; const p = QUIETO ? 1 : cl((y - rTop) / rAlto * 1.12);
-    if (p <= 0 && rUlt <= 0 || Math.abs(p - rUlt) < .0005) return; rUlt = p;
-    const L = largo * p, off = (largo - L).toFixed(1); trazo.style.strokeDashoffset = off; halos.forEach(h => h.style.strokeDashoffset = off);
-    if (p > .005 && !ruta.classList.contains("encendida")) ruta.classList.add("encendida");
-    const pt = trazo.getPointAtLength(Math.max(.1, L)), b = trazo.ownerSVGElement.viewBox.baseVal;
-    punta.style.transform = `translate(${(pt.x / b.width * ancho).toFixed(1)}px,${(pt.y / b.height * vh).toFixed(1)}px)`; punta.style.opacity = p > .01 ? 1 : 0;
-    hitos.forEach((h, i) => h.classList.toggle("si", p >= marcas[i] - .02));
-  }
-  armarRuta(); LOSEEL.medir.push(armarRuta);
-  LOSEEL.cuadro.push((y, vh) => { if (y > rTop - vh && y < rTop + rAlto + vh) moverRuta(y, vh); });
-  if (QUIETO) moverRuta(0, innerHeight);
 })();
