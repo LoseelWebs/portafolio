@@ -65,7 +65,8 @@
   }
 
   /* ---- trabajos: pantallas curvas en WebGL que pasan con el scroll ---- */
-  const sec = $(".pantallas"), fijo = $(".fijo", sec), cv = $(".pant-gl", sec), pants = $$(".pant", sec), num = $(".pant-num b", sec);
+  const sec = $(".pantallas"); if (!sec) return;
+  const fijo = $(".fijo", sec), cv = $(".pant-gl", sec), pants = $$(".pant", sec), num = $(".pant-num b", sec);
   const N = pants.length; sec.style.setProperty("--n", N);
   let gl = null;
   try { if (!QUIETO) gl = cv.getContext("webgl", { antialias: true, alpha: false, premultipliedAlpha: false }); } catch (e) { gl = null; }
