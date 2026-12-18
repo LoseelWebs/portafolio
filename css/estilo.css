@@ -623,26 +623,43 @@ html.sin-intro .hero.play .logo3d{animation:aparece3d .7s .1s ease-out both}
 .pantallas{padding:0;height:calc(var(--n,3) * 100svh + 60svh)}
 .pantallas .fijo{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--noche)}
 .pant-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-.pant-cab{position:absolute;z-index:4;left:var(--pad);right:var(--pad);top:clamp(78px,11vh,104px);display:flex;justify-content:space-between;align-items:baseline;pointer-events:none;mix-blend-mode:difference;color:#f2f1ed}
+.pant-cab{position:absolute;z-index:4;left:var(--pad);right:var(--pad);top:clamp(78px,11vh,104px);display:flex;justify-content:space-between;align-items:baseline;pointer-events:none;color:#f2f1ed}
 .pant-cab h2{font:600 11.5px/1 var(--f-body);letter-spacing:.2em;text-transform:uppercase}
 .pant-num{font:500 13px/1 var(--f-body);letter-spacing:.08em;opacity:.8}.pant-num b{font-weight:700}
-.pant-lista{position:absolute;inset:0;z-index:3}
-.pant{position:absolute;left:0;right:0;top:0;height:var(--ph,72vh);will-change:transform}
-.pant a{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
+.pant-lista{position:absolute;inset:0;z-index:3;pointer-events:none}
+.pant{position:absolute;left:var(--px,4%);right:var(--px,4%);top:0;height:var(--ph,64vh);will-change:transform}
+.pant>a{position:absolute;inset:0;display:block;pointer-events:auto;border-radius:24px}
 .pant img{display:none}
-.pant-txt{display:grid;justify-items:center;gap:18px;text-align:center;padding:0 var(--pad);transform:scale(var(--ts,1));transition:opacity .3s;pointer-events:none}
-.pant .eti{font:600 11px/1 var(--f-body);letter-spacing:.22em;text-transform:uppercase;opacity:.85;text-shadow:0 2px 14px rgba(0,0,0,.6)}
-.pant h3{font:800 clamp(40px,7.2vw,120px)/1.02 var(--f-logo);padding-bottom:.04em;letter-spacing:-.05em;text-shadow:0 6px 40px rgba(0,0,0,.55),-2px 0 rgba(255,43,94,var(--rgb,0)),2px 0 rgba(61,155,255,var(--rgb,0))}
-.pant .ver{display:inline-flex;align-items:center;gap:8px;margin-top:4px;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(11,11,12,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:600 11.5px/1 var(--f-body);letter-spacing:.16em;text-transform:uppercase;transition:background .3s,color .3s}
-.pant a:hover .ver{background:#fff;color:var(--ink)}
+.pant-txt{position:absolute;left:0;right:0;top:calc(100% + 16px);display:grid;grid-template-columns:1fr auto;grid-template-areas:"eti ver" "tit ver";align-items:end;gap:6px 20px;color:#f2f1ed;transform:scale(var(--ts,1));transform-origin:50% 0;pointer-events:auto}
+.pant .eti{grid-area:eti;font:600 11px/1 var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:#a3a29c}
+.pant h3{grid-area:tit;font:800 clamp(26px,3vw,46px)/1 var(--f-logo);letter-spacing:-.045em}
+.pant .ver{grid-area:ver;align-self:center;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.4);font:600 12px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;transition:background .3s,color .3s}
+.pant .ver svg{width:14px;height:14px;transition:transform .35s var(--e)}
+.pant .ver:hover{background:#fff;color:var(--ink)}.pant .ver:hover svg{transform:rotate(45deg)}
+/* cursor que usa cada página */
+.pant-cursor{position:absolute;left:0;top:0;z-index:5;width:26px;height:26px;pointer-events:none;opacity:0;transition:opacity .4s;will-change:transform}
+.pant-cursor.on{opacity:1}
+.pant-cursor svg{width:26px;height:26px;overflow:visible;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.pant-cursor path{fill:#fff;stroke:#0b0b0c;stroke-width:1.6;stroke-linejoin:round}
+.pant-cursor i{position:absolute;left:-14px;top:-14px;width:30px;height:30px;border-radius:50%;border:2px solid var(--azul);opacity:0}
+.pant-cursor.clic i{animation:clicP .55s var(--e)}
+@keyframes clicP{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
+.pant-cursor.dedo svg{display:none}
+.pant-cursor.dedo::before{content:"";position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(11,11,12,.25),0 6px 16px rgba(0,0,0,.35);transition:transform .2s}
+.pant-cursor.dedo.clic::before{transform:scale(.78)}
 /* sin WebGL o con movimiento reducido: lista normal de imágenes */
 .pantallas.plano{height:auto}
 .pantallas.plano .fijo{position:relative;height:auto;display:grid;gap:24px;padding:120px var(--pad) 90px}
-.pantallas.plano .pant-gl,.pantallas.plano .pant-num{display:none}
-.pantallas.plano .pant-cab{position:static;mix-blend-mode:normal}
-.pantallas.plano .pant-lista{position:static;display:grid;gap:24px}
-.pantallas.plano .pant{position:relative;height:auto;transform:none!important}
-.pantallas.plano .pant a{position:relative;display:block;overflow:hidden;border-radius:18px}
-.pantallas.plano .pant img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;filter:brightness(.55)}
-.pantallas.plano .pant-txt{position:absolute;inset:0;place-content:center;transform:none}
-@media (max-width:760px){.pantallas.plano .pant img{aspect-ratio:4/5}.pant h3{font-size:clamp(30px,10.4vw,60px)}.pant-txt{gap:14px}}
+.pantallas.plano .pant-gl,.pantallas.plano .pant-num,.pantallas.plano .pant-cursor{display:none}
+.pantallas.plano .pant-cab{position:static}
+.pantallas.plano .pant-lista{position:static;display:grid;gap:56px;pointer-events:auto}
+.pantallas.plano .pant{position:relative;left:auto;right:auto;height:auto;transform:none!important}
+.pantallas.plano .pant>a{position:relative;display:block;overflow:hidden;border-radius:18px}
+.pantallas.plano .pant img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.pantallas.plano .pant-txt{position:static;margin-top:16px;transform:none}
+@media (max-width:760px){
+  .pantallas.plano .pant img{aspect-ratio:9/16}
+  .pant-txt{grid-template-columns:1fr;grid-template-areas:"eti" "tit" "ver";gap:6px;justify-items:center;text-align:center;top:calc(100% + 12px)}
+  .pant h3{font-size:clamp(24px,8vw,34px)}
+  .pant .ver{padding:10px 16px;font-size:11px;margin-top:6px}
+}
